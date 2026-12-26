@@ -183,6 +183,17 @@ def main(mode):
     bg = room.static_background(); lines = line_layer(REGIONS); glow = room.glow_surface(); snow = room.Snow(rng); fg = room.foreground()
     passes = build()
     ev = timeline(passes)
+    # every straight marker stroke with its timing, for the sound design
+    strokes = []
+    for e in ev:
+        if e[0] != 'draw': continue
+        p = e[3]; s0, s1 = e[1] / FPS, e[2] / FPS
+        cum, pts = p['cum'], p['pts']
+        for k in range(len(pts) - 1):
+            a = s0 + (s1 - s0) * cum[k] / p['len']; b = s0 + (s1 - s0) * cum[k + 1] / p['len']
+            strokes.append(dict(t0=round(a, 4), t1=round(b, 4), len=round(float(cum[k + 1] - cum[k]), 1),
+                                w=p['width'], x=round(float((pts[k][0] + pts[k + 1][0]) / 2 / W), 3), first=(k == 0)))
+    json.dump(strokes, open('strokes.json', 'w'))
     ends = {}
     for e in ev:
         if e[0] == 'draw': ends[e[3]['name']] = e[2]

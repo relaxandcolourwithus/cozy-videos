@@ -5,3 +5,4 @@ tools/pen_log.json
 tools/still_*.png
 tools/*.jpg
 __pycache__/
+tools/strokes.json

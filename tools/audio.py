@@ -102,31 +102,65 @@ while t < DUR:
     add(crack, pop, t)
 crack = signal.sosfilt(signal.butter(2, [600, 6000], 'bandpass', fs=SR, output='sos'), crack)
 
-# marker scribble from pen log
-log = json.load(open('pen_log.json'))
-env = np.zeros(N)
-fps = 30
-for f, (mv, down) in enumerate(log):
-    i0, i1 = int(f / fps * SR), int((f + 1) / fps * SR)
-    env[i0:min(N, i1)] = down * min(1.0, mv / 120)
-env = signal.sosfilt(signal.butter(1, 25, 'lowpass', fs=SR, output='sos'), env)
-# zigzag rhythm: modulate at ~ stroke rate
-mod = 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 3.2 * np.arange(N) / SR))
-scr = rng.normal(0, 1, N)
-scr = signal.sosfilt(signal.butter(2, [1200, 5000], 'bandpass', fs=SR, output='sos'), scr)
-grain = signal.sosfilt(signal.butter(1, 60, 'lowpass', fs=SR, output='sos'), np.abs(rng.normal(0, 1, N))) * 4
-scribble = scr * env * mod * np.clip(grain, 0.3, 1.6)
+# marker on paper, built stroke by stroke from strokes.json (written by render.py)
+strokes = json.load(open('strokes.json'))
+scrL = np.zeros(N); scrR = np.zeros(N)
+bp_cache = {}
+def bp(lo, hi, order=2):
+    key = (lo, hi, order)
+    if key not in bp_cache: bp_cache[key] = signal.butter(order, [lo, hi], 'bandpass', fs=SR, output='sos')
+    return bp_cache[key]
+hp_scratch = signal.butter(2, [3500, 9000], 'bandpass', fs=SR, output='sos')
+lp_grain = signal.butter(1, 180, 'lowpass', fs=SR, output='sos')
+lp_body = signal.butter(2, 900, 'lowpass', fs=SR, output='sos')
+for st in strokes:
+    d = st['t1'] - st['t0']
+    if d <= 0.004: continue
+    n = int((d + 0.06) * SR); tt = np.arange(n) / SR
+    speed = st['len'] / d                          # px per second
+    loud = min(1.0, (speed / 2500) ** 0.6) * (0.75 + st['w'] / 120) * min(1.0, st['len'] / 90) ** 0.7
+    # envelope: soft start, slight slow-down into the turn, short tail
+    u = np.clip(tt / d, 0, 1)
+    env = np.minimum(1, tt / 0.008) * (0.12 + 0.88 * np.sin(np.pi * u) ** 0.7) * np.where(tt < d, 1, np.exp(-(tt - d) / 0.01))
+    # felt tip friction: mid band "shh", centre varies per stroke
+    fc = rng.uniform(900, 1900) * (1.15 - st['w'] / 120)
+    body = signal.sosfilt(bp(fc * 0.55, fc * 1.7), rng.normal(0, 1, n))
+    # paper tooth: fine high scratch, amplitude-grained
+    scratch = signal.sosfilt(hp_scratch, rng.normal(0, 1, n)) * 0.28
+    grain = np.clip(1 + 1.4 * signal.sosfilt(lp_grain, rng.normal(0, 1, n)) * 6, 0.25, 2.2)
+    # soft low "drag" of the hand/paper
+    drag = signal.sosfilt(lp_body, rng.normal(0, 1, n)) * 0.35
+    x = (body + scratch * grain + drag) * env * loud
+    # occasional little squeak of the felt tip
+    if rng.random() < 0.07 and d > 0.05:
+        f0 = rng.uniform(2400, 3600)
+        sq = signal.sosfilt(bp(f0 * 0.97, f0 * 1.03, 2), rng.normal(0, 1, n)) * 6
+        x += sq * env * loud * 0.18 * np.sin(np.pi * u)
+    # tip touching down at the start of a pass
+    if st['first']:
+        m = int(0.03 * SR); tm = np.arange(m) / SR
+        tap = (np.sin(2 * np.pi * 140 * tm) * 0.8 + signal.sosfilt(lp_body, rng.normal(0, 1, m)) * 0.6) * np.exp(-tm / 0.008)
+        x[:m] += tap * 0.9
+    pan = 0.5 + (st['x'] - 0.5) * 0.6
+    i0 = int(st['t0'] * SR)
+    if i0 >= N: continue
+    seg = x[:N - i0]
+    scrL[i0:i0 + len(seg)] += seg * np.sqrt(1 - pan)
+    scrR[i0:i0 + len(seg)] += seg * np.sqrt(pan)
+scribble = (scrL + scrR) / 2
 
 def norm(x): return x / (np.sqrt(np.mean(x ** 2)) + 1e-9)
 NO_MUSIC = '--no-music' in sys.argv
-mix = (0 if NO_MUSIC else 1.0) * norm(music) + norm(rumble) * 0.10 + norm(crack) * 0.08 + norm(scribble) * 0.08
-# fades
+PEN = 0.07 if NO_MUSIC else 0.10        # pen level relative to the music
+sn = np.sqrt(np.mean(scribble ** 2)) + 1e-9
+bed = (0 if NO_MUSIC else 1.0) * norm(music) + norm(rumble) * 0.10 + norm(crack) * 0.08
+bed_r = np.concatenate([np.zeros(int(SR * 0.008)), bed[:-int(SR * 0.008)]]) * 0.5 + bed * 0.5
+L = bed + scrL / sn * PEN * 1.4
+R = bed_r + scrR / sn * PEN * 1.4
 tt = np.arange(N) / SR
-mix *= np.minimum(1, tt / 1.5) * np.minimum(1, (DUR - tt) / 4.0)
-mix = np.tanh(mix / (np.max(np.abs(mix)) * 0.8))
-mix = mix / np.max(np.abs(mix)) * (0.25 if NO_MUSIC else 0.45)
-st = np.stack([mix, mix], 1)
-# slight stereo: delay right a touch on reverb-ish content
-st[:, 1] = np.concatenate([np.zeros(int(SR * 0.008)), mix[:-int(SR * 0.008)]]) * 0.5 + mix * 0.5
+fade = np.minimum(1, tt / 1.5) * np.minimum(1, (DUR - tt) / 4.0)
+st = np.stack([L * fade, R * fade], 1)
+st = np.tanh(st / (np.max(np.abs(st)) * 0.8))
+st = st / np.max(np.abs(st)) * (0.25 if NO_MUSIC else 0.45)
 wavfile.write('audio.wav', SR, (st * 32767).astype(np.int16))
-print('rms dBFS', 20 * np.log10(np.sqrt(np.mean(mix ** 2))))
+print('rms dBFS', 20 * np.log10(np.sqrt(np.mean(st ** 2))))
