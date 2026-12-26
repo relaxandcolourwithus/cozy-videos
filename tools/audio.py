@@ -1,4 +1,4 @@
-import json, numpy as np
+import json, sys, numpy as np
 from scipy import signal
 from scipy.io import wavfile
 
@@ -118,12 +118,13 @@ grain = signal.sosfilt(signal.butter(1, 60, 'lowpass', fs=SR, output='sos'), np.
 scribble = scr * env * mod * np.clip(grain, 0.3, 1.6)
 
 def norm(x): return x / (np.sqrt(np.mean(x ** 2)) + 1e-9)
-mix = norm(music) * 1.0 + norm(rumble) * 0.10 + norm(crack) * 0.08 + norm(scribble) * 0.08
+NO_MUSIC = '--no-music' in sys.argv
+mix = (0 if NO_MUSIC else 1.0) * norm(music) + norm(rumble) * 0.10 + norm(crack) * 0.08 + norm(scribble) * 0.08
 # fades
 tt = np.arange(N) / SR
 mix *= np.minimum(1, tt / 1.5) * np.minimum(1, (DUR - tt) / 4.0)
 mix = np.tanh(mix / (np.max(np.abs(mix)) * 0.8))
-mix = mix / np.max(np.abs(mix)) * 0.45
+mix = mix / np.max(np.abs(mix)) * (0.25 if NO_MUSIC else 0.45)
 st = np.stack([mix, mix], 1)
 # slight stereo: delay right a touch on reverb-ish content
 st[:, 1] = np.concatenate([np.zeros(int(SR * 0.008)), mix[:-int(SR * 0.008)]]) * 0.5 + mix * 0.5

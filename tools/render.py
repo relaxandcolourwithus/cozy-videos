@@ -1,6 +1,12 @@
 import sys, math, json, subprocess, os, time
 import numpy as np, cv2, cairocffi as cairo
-from scene import *
+import importlib
+from helpers import *
+import room
+
+# usage: render.py <motif> video|stills [seconds...]
+MOTIF = importlib.import_module('motifs.' + sys.argv[1])
+REGIONS, ORDER, SHADE = MOTIF.REGIONS, MOTIF.ORDER, MOTIF.SHADE
 
 FPS = 30
 INTRO, COLOR_S, OUTRO_MOVE, HOLD = 1.0, 38.0, 1.2, 3.8
@@ -48,7 +54,7 @@ def zigzag(mask, ox, oy, ang, sp):
     return out
 
 def build():
-    lm = label_map()
+    lm = label_map(REGIONS)
     names = [r[0] for r in REGIONS]
     passes = []   # dict(region, kind, runs, width, color, target, ox, oy, mask)
     k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
@@ -174,14 +180,15 @@ def smooth(x): return x * x * (3 - 2 * x)
 
 def main(mode):
     t0 = time.time()
-    bg = static_background(); lines = line_layer(); glow = glow_surface()
+    bg = room.static_background(); lines = line_layer(REGIONS); glow = room.glow_surface(); snow = room.Snow(rng); fg = room.foreground()
     passes = build()
     ev = timeline(passes)
     ends = {}
     for e in ev:
         if e[0] == 'draw': ends[e[3]['name']] = e[2]
-    sky_end = max(v for k, v in ends.items() if k.startswith('sky'))
-    flame_end = ends['flame']
+    snow_clip = getattr(MOTIF, 'page_snow_clip', None)
+    sky_end = ends.get(getattr(MOTIF, 'PAGE_SNOW_AFTER', ''), 1e9)
+    flame_end = ends.get(getattr(MOTIF, 'PAGE_GLOW_AFTER', ''), 1e9)
     # snowflakes in the window (page coords)
     flakes = [dict(x=rng.uniform(180, 660), y=rng.uniform(40, 580), v=rng.uniform(0.6, 1.6), r=rng.uniform(2.2, 5.0),
                    ph=rng.uniform(0, 6.28), sw=rng.uniform(4, 12)) for _ in range(85)]
@@ -192,7 +199,7 @@ def main(mode):
     sc = cairo.Context(scratch); sc.set_line_cap(cairo.LINE_CAP_ROUND); sc.set_line_join(cairo.LINE_JOIN_ROUND)
     frame = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     fc = cairo.Context(frame)
-    stills = {int(float(s) * FPS) for s in sys.argv[2:]} if mode == 'stills' else set()
+    stills = {int(float(s) * FPS) for s in sys.argv[3:]} if mode == 'stills' else set()
     proc = None
     if mode == 'video':
         proc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', f'{W}x{H}',
@@ -241,9 +248,9 @@ def main(mode):
         fc.set_operator(cairo.OPERATOR_MULTIPLY); fc.set_source_surface(color); fc.paint()
         # falling snow behind the window lines, fades in once the sky is coloured
         sa = min(1.0, max(0.0, (f - sky_end) / 30))
-        if sa > 0:
+        if sa > 0 and snow_clip:
             fc.save(); fc.set_matrix(page_matrix()); fc.set_operator(cairo.OPERATOR_OVER)
-            fc.new_path(); glass(fc); mullions(fc); fc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); fc.clip()
+            fc.new_path(); snow_clip(fc); fc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); fc.clip()
             tt = f / FPS
             for fk in flakes:
                 yy = 30 + (fk['y'] + tt * 38 * fk['v']) % 560
@@ -254,10 +261,10 @@ def main(mode):
         fc.set_operator(cairo.OPERATOR_OVER); fc.set_source_surface(lines); fc.paint()
         fl = 0.82 + 0.18 * math.sin(flick_noise[f]) * 0.6 + 0.08 * math.sin(f * 0.9)
         fc.set_source_surface(glow); fc.paint_with_alpha(min(1, max(0.5, fl)))
-        draw_candle_flame(fc, f / FPS, fl)
+        room.draw_dynamic(fc, f / FPS, f, fl, snow, fg)
         ga = min(1.0, max(0.0, (f - flame_end) / 20))
         if ga > 0:
-            fx, fy = to_screen(642, 765)
+            fx, fy = to_screen(*MOTIF.PAGE_GLOW)
             g = cairo.RadialGradient(fx, fy, 0, fx, fy, 150)
             g.add_color_stop_rgba(0, 1, 0.85, 0.45, 0.55 * ga * fl); g.add_color_stop_rgba(1, 1, 0.7, 0.3, 0)
             fc.set_source(g); fc.arc(fx, fy, 150, 0, 2 * math.pi); fc.fill()
@@ -276,4 +283,4 @@ def main(mode):
     print('done in %.1fs' % (time.time() - t0), 'frames', TOTAL_F)
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[2])

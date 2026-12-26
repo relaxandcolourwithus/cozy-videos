@@ -1,0 +1,7 @@
+tools/video.mp4
+tools/video_tmp.mp4
+tools/audio.wav
+tools/pen_log.json
+tools/still_*.png
+tools/*.jpg
+__pycache__/
