@@ -25,3 +25,6 @@ cozy warm palette; check stills for gaps, stray lines and overlaps before render
 ## Done motifs (don't repeat soon)
 - winter_window (posted 2026-12-26)
 - reading_nook (2026-12-26 evening)
+- fireplace_stockings (2026-12-27, slot 1)
+- cookie_baking (2026-12-27, slot 2)
+- snowy_cabin (2026-12-27, slot 3)
