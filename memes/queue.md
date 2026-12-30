@@ -2,7 +2,7 @@
 
 | Nr | Datum | Meme | Sprache | Datei | Status |
 |---|---|---|---|---|---|
-| 01 | 2026-12-30 | Distracted Boyfriend | en | 2026-12-30-distracted-boyfriend.mp4 | geplant 17:00 |
+| 01 | 2026-12-30 | Distracted Boyfriend | en | 2026-12-30-distracted-boyfriend.mp4 | gepostet |
 
 ## Als Nächstes (Vorrang vor freier Auswahl)
 - 2026-12-31: „Was ist denn mit Karsten los?“ (de), Vorgaben dazu im README
