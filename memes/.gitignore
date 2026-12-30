@@ -1,5 +1,5 @@
-node_modules/
-dl/
+node_modules
+dl
 _run.js
 sheet.jpg
 mix.wav
