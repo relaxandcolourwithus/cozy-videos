@@ -1,0 +1,16 @@
+{"lang":"en","lines":[
+["g1", 3, "Excuse me?! Did you just look at her?", 1.1],
+["m1", 5, "What? No! I was just checking the weather!", 1.1],
+["g2", 3, "The weather doesn't have cat ears!", 1.1],
+["g3", 3, "Since January you keep telling me: Tomorrow, babe! Tomorrow!", 1.12],
+["k1", 1, "Hold up! He told me: Just one more video!", 1.05],
+["k2", 1, "That was at three A M!", 1.05],
+["m2", 5, "Uh, ladies? I can explain!", 1.05],
+["g4", 3, "Coffee?", 0.95],
+["k3", 1, "Absolutely!", 1.0],
+["m3", 5, "Oh great. Now I'm all alone.", 0.98],
+["m4", 5, "Oh, hello there!", 0.95],
+["gk", 3, "Seriously, bro?!", 1.05],
+["gk2", 1, "Seriously, bro?!", 1.05],
+["q", 5, "Which meme is this? Tell me in the comments!", 1.08]
+]}
