@@ -14,6 +14,7 @@ Bekannte Memes als überzeichneter Comic mit KI-Stimmen: Die Meme-Situation ist 
 - `fig('ich'|'st'|'ka'|'mi', {t,x,y,s,bd,hd,m,smile,brow,bup,eye,pr,px,py,heart,lid,blush,red,vein,sweat,shrug,sq,lean,tilt,hx,hy,walk,ph,aL,aR,prop,lab,noblink})`: Füße bei y, Kopfmitte etwa y-655. bd/hd = Körper-/Kopfrichtung (-1 links, 1 rechts). prop: papers, phone, cup, pillow. Schilder über `ST.<figur>.lab=['ZEILE1','ZEILE2']`, `lab` ist die Größe (0 = aus).
 - `talk(t,['id'])` = Mundöffnung, `shown(t,'id')` = Sprechblase, `bubble(zeilen,x,y,zielx,ziely,a,{fs,spiky})`, `sfx(text,x,y,drehung,a,größe,farbe)`, `burst(farbe1,farbe2,t)`, `street(cam,unscharf)`, `inC(cam,()=>...)`, `key(t,[[zeit,wert],...])`.
 - Tiere/Requisiten: `at(x,y,s,cat)`, `dog`, `goose`, `boom`, `hand`, `popcorn`. Neue Figuren und Orte gern ergänzen (danach prüfen, dass alte Folgen noch laufen).
+- Eigene Figuren je Folge in scenes.js als `ST.name={m:1 (Mann),skin,top,top2,leg,shoe,R,lab:[''],back(),front(),torso()}` anlegen (Beispiel 02-karsten); `sit:1` = sitzt, `dizzy:1` = Spiralaugen, `pL`/`pR` = Zeichenfunktion in linker/rechter Hand. `capbox(zeilen,x,y,a)` = Erzählkasten, `mbox(...)` = Umzugskarton.
 - Stimmen (sid): 0–4 Frauen (1 hell, 3 lebhaft), 5–9 Männer (5 lebhaft, 9 tief).
 
 ## Regeln
