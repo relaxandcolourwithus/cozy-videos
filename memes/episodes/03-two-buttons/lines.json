@@ -1,0 +1,16 @@
+{"lang":"en","lines":[
+["g1", 5, "New year, new me! Start today, or start Monday?", 1.1],
+["g2", 5, "Why is this so hard?!", 1.0],
+["c1", 3, "Dude, just press one! It's not that deep!", 1.1],
+["s1", 9, "Hey there. Sit down. You've earned it.", 0.98],
+["g3", 5, "Okay, the couch makes a good point.", 1.08],
+["c2", 3, "Do not listen to the couch!", 1.08],
+["g4", 5, "You know what? I choose both!", 1.05],
+["m1", 1, "Error! Willpower not found. Creating a compromise.", 1.08],
+["g5", 5, "Best workout of my life!", 1.05],
+["s2", 9, "I can't feel my legs!", 1.05],
+["c3", 3, "That is not how this works!", 1.08],
+["m2", 1, "Your turn, coach.", 1.0],
+["c4", 3, "Oh no.", 0.95],
+["q", 9, "Which meme is this? Tell me in the comments!", 1.1]
+]}
