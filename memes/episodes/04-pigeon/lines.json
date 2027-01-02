@@ -1,0 +1,13 @@
+{"lang":"en","lines":[
+["p1", 5, "Is this a pigeon?", 0.92],
+["b1", 1, "Excuse me? I was a caterpillar for this!", 1.05],
+["p2", 5, "Okay, then. Is this a cactus?", 1.0],
+["h1", 9, "Bro. I have a face.", 0.95],
+["r1", 3, "Sir, your book is upside down.", 1.05],
+["p3", 5, "Oh! That explains so much!", 1.05],
+["r2", 3, "Look up! That is a pigeon!", 1.05],
+["p4", 5, "Is this a hat?", 0.92],
+["t1", 7, "Gentlemen, is this intelligent life?", 0.95],
+["b2", 1, "Not even close.", 1.0],
+["q", 9, "Which meme is this? Tell me in the comments!", 1.1]
+]}
